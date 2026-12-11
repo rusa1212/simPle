@@ -1,8 +1,26 @@
 import { useEffect, useState } from 'react'
-import { applyMove, createGame, getHint, minimumMoves, validateMove } from '@hanoi'
+import {
+  applyMove,
+  createGame,
+  getHint,
+  minimumMoves,
+  parseHanoiRecords,
+  updateHanoiRecord,
+  validateMove,
+} from '@hanoi'
 import './HanoiTowerGame.css'
 
 const TOWER_NAMES = ['출발', '보조', '목표']
+const RECORDS_KEY = 'simple-hanoi-records-v1'
+
+function loadRecords() {
+  try {
+    const value = localStorage.getItem(RECORDS_KEY)
+    return value ? parseHanoiRecords(JSON.parse(value)) : {}
+  } catch {
+    return {}
+  }
+}
 
 function HanoiTowerGame() {
   const [diskCount, setDiskCount] = useState(5)
@@ -10,10 +28,26 @@ function HanoiTowerGame() {
   const [selectedTower, setSelectedTower] = useState(null)
   const [notice, setNotice] = useState(null)
   const [isAutoSolving, setIsAutoSolving] = useState(false)
+  const [records, setRecords] = useState(loadRecords)
 
   const state = history.at(-1).state
   const minimum = minimumMoves(diskCount)
   const canUndo = history.length > 1
+  const record = records[String(diskCount)]
+
+  useEffect(() => {
+    if (!state.winner) return
+    setRecords((current) => {
+      const next = updateHanoiRecord(current, diskCount, state.moveCount)
+      if (next === current) return current
+      try {
+        localStorage.setItem(RECORDS_KEY, JSON.stringify(next))
+      } catch {
+        // 저장 불가 환경에서도 게임은 계속 플레이할 수 있다.
+      }
+      return next
+    })
+  }, [diskCount, state.moveCount, state.winner])
 
   const newGame = (count = diskCount) => {
     setHistory([{ state: createGame(count), move: null }])
@@ -176,6 +210,9 @@ function HanoiTowerGame() {
       <section className="hanoi-status" aria-live="polite">
         <span>이동 <strong>{state.moveCount}</strong></span>
         <span>최단 <strong>{minimum}</strong></span>
+        {record && (
+          <span>최소 기록 <strong>{record.moves}</strong></span>
+        )}
         {notice && (
           <span className={notice.error ? 'hanoi-notice error' : 'hanoi-notice'}>
             {notice.text}
