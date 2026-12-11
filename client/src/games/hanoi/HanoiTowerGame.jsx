@@ -96,6 +96,31 @@ function HanoiTowerGame() {
     )
   }
 
+  const moveFromTowerTo = (from, to) => {
+    if (state.winner || from === to) {
+      setSelectedTower(null)
+      return
+    }
+
+    const move = { from, to }
+    const reason = validateMove(state, move)
+    if (reason) {
+      setNotice({ text: reason, error: true })
+      setSelectedTower(null)
+      return
+    }
+
+    const nextState = applyMove(state, move)
+    setHistory((current) => [...current, { state: nextState, move }])
+    setSelectedTower(null)
+    setIsAutoSolving(false)
+    setNotice(
+      nextState.winner
+        ? { text: `완성했습니다! ${nextState.moveCount}번 이동했습니다.`, error: false }
+        : null,
+    )
+  }
+
   const selectTower = (towerIndex) => {
     if (state.winner) return
     setIsAutoSolving(false)
@@ -229,6 +254,21 @@ function HanoiTowerGame() {
               className={`hanoi-tower ${selectedTower === towerIndex ? 'selected' : ''}`}
               key={towerIndex}
               onClick={() => selectTower(towerIndex)}
+              onDragOver={(event) => {
+                event.preventDefault()
+                event.currentTarget.classList.add('drag-target')
+              }}
+              onDragLeave={(event) => {
+                event.currentTarget.classList.remove('drag-target')
+              }}
+              onDrop={(event) => {
+                event.preventDefault()
+                event.currentTarget.classList.remove('drag-target')
+                const from = Number(event.dataTransfer.getData('text/plain'))
+                if (Number.isInteger(from) && from >= 0 && from <= 2) {
+                  moveFromTowerTo(from, towerIndex)
+                }
+              }}
               aria-label={`${TOWER_NAMES[towerIndex]} 기둥`}
             >
               <span className="tower-name">{TOWER_NAMES[towerIndex]}</span>
@@ -240,6 +280,21 @@ function HanoiTowerGame() {
                     className={`hanoi-disk disk-${disk} ${disk === topDisk ? 'top-disk' : ''} ${disk === topDisk && selectedTower === towerIndex ? 'selected-disk' : ''}`}
                     style={{ '--disk-size': disk }}
                     title={disk === topDisk ? '이 원반 선택' : '가장 위 원반만 옮길 수 있습니다'}
+                    draggable={disk === topDisk}
+                    onDragStart={(event) => {
+                      if (disk !== topDisk || state.winner) {
+                        event.preventDefault()
+                        return
+                      }
+                      setSelectedTower(towerIndex)
+                      setNotice(null)
+                      event.currentTarget.closest('.hanoi-tower')?.classList.add('drag-source')
+                      event.dataTransfer.effectAllowed = 'move'
+                      event.dataTransfer.setData('text/plain', String(towerIndex))
+                    }}
+                    onDragEnd={(event) => {
+                      event.currentTarget.closest('.hanoi-tower')?.classList.remove('drag-source')
+                    }}
                     onClick={(event) => {
                       event.stopPropagation()
                       if (disk !== topDisk) {
@@ -269,7 +324,7 @@ function HanoiTowerGame() {
         </section>
       ) : (
         <p className="hanoi-help">
-          원반이나 기둥을 클릭해 원반을 선택한 뒤 목적지 기둥을 누르세요. 큰 원반은 작은 원반 위에 올릴 수 없습니다.
+          원반이나 기둥을 클릭하거나, 원반을 목적지 기둥으로 드래그해서 옮길 수 있습니다. 큰 원반은 작은 원반 위에 올릴 수 없습니다.
         </p>
       )}
     </main>
