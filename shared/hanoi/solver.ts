@@ -1,5 +1,5 @@
 import type { HanoiMove, HanoiState } from './game.ts'
-import { minimumMoves } from './game.ts'
+import { applyMove, minimumMoves, validateMove } from './game.ts'
 
 /** 출발 기둥에서 목표 기둥으로 옮기는 최단 수열을 재귀적으로 생성한다. */
 export function solveMoves(diskCount: number, from = 0, to = 2): HanoiMove[] {
@@ -21,26 +21,47 @@ export function solveMoves(diskCount: number, from = 0, to = 2): HanoiMove[] {
 
 export function getHint(state: HanoiState): HanoiMove | null {
   if (state.winner) return null
+  const encode = (towers: number[][]) => towers.map((tower) => tower.join(',')).join('|')
+  const startKey = encode(state.towers)
+  const goalKey = encode([[], [], Array.from({ length: state.diskCount }, (_, index) => state.diskCount - index)])
+  if (startKey === goalKey) return null
 
-  const solution = solveMoves(state.diskCount)
-  const initial = Array.from({ length: state.diskCount }, (_, index) => state.diskCount - index)
-  const needsReset = !(
-    state.towers[0].length === initial.length &&
-    state.towers[0].every((disk, index) => disk === initial[index])
-  )
+  const queue: HanoiState[] = [state]
+  const seen = new Set([startKey])
+  const previous = new Map<string, { key: string, move: HanoiMove }>()
 
-  if (needsReset) {
-    for (const move of solution) {
-      const disk = state.towers[move.from].at(-1)
-      if (disk !== undefined) {
-        const toTop = state.towers[move.to].at(-1)
-        if (toTop === undefined || disk < toTop) return move
+  for (let index = 0; index < queue.length; index++) {
+    const current = queue[index]
+    const currentKey = encode(current.towers)
+    for (let from = 0; from < 3; from++) {
+      for (let to = 0; to < 3; to++) {
+        if (from === to) continue
+        const move = { from, to }
+        if (validateMove(current, move) !== null) continue
+
+        const next = applyMove(current, move)
+        const nextKey = encode(next.towers)
+        if (seen.has(nextKey)) continue
+
+        previous.set(nextKey, { key: currentKey, move })
+        if (nextKey === goalKey) {
+          let cursor = nextKey
+          let firstMove: HanoiMove | null = null
+          while (previous.has(cursor)) {
+            const step = previous.get(cursor)!
+            firstMove = step.move
+            if (step.key === startKey) break
+            cursor = step.key
+          }
+          return firstMove
+        }
+
+        seen.add(nextKey)
+        queue.push(next)
       }
     }
-    return null
   }
-
-  return solution[Math.min(state.moveCount, solution.length - 1)] ?? null
+  return null
 }
 
 export function assertOptimalSolution(diskCount: number, moves: HanoiMove[]): void {
