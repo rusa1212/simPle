@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { applyMove, createGame, minimumMoves, validateMove } from '@hanoi'
+import { applyMove, createGame, getHint, minimumMoves, validateMove } from '@hanoi'
 import './HanoiTowerGame.css'
 
 const TOWER_NAMES = ['출발', '보조', '목표']
@@ -9,6 +9,7 @@ function HanoiTowerGame() {
   const [history, setHistory] = useState(() => [{ state: createGame(5), move: null }])
   const [selectedTower, setSelectedTower] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [isAutoSolving, setIsAutoSolving] = useState(false)
 
   const state = history.at(-1).state
   const minimum = minimumMoves(diskCount)
@@ -18,6 +19,7 @@ function HanoiTowerGame() {
     setHistory([{ state: createGame(count), move: null }])
     setSelectedTower(null)
     setNotice(null)
+    setIsAutoSolving(false)
   }
 
   const changeDiskCount = (count) => {
@@ -30,6 +32,7 @@ function HanoiTowerGame() {
     setHistory((current) => current.slice(0, -1))
     setSelectedTower(null)
     setNotice(null)
+    setIsAutoSolving(false)
   }
 
   const moveToTower = (to) => {
@@ -51,6 +54,7 @@ function HanoiTowerGame() {
     const nextState = applyMove(state, move)
     setHistory((current) => [...current, { state: nextState, move }])
     setSelectedTower(null)
+    setIsAutoSolving(false)
     setNotice(
       nextState.winner
         ? { text: `완성했습니다! ${nextState.moveCount}번 이동했습니다.`, error: false }
@@ -60,6 +64,7 @@ function HanoiTowerGame() {
 
   const selectTower = (towerIndex) => {
     if (state.winner) return
+    setIsAutoSolving(false)
     if (selectedTower === null) {
       if (state.towers[towerIndex].length === 0) {
         setNotice({ text: '원반이 없는 기둥입니다.', error: true })
@@ -71,6 +76,41 @@ function HanoiTowerGame() {
     }
     moveToTower(towerIndex)
   }
+
+  const showHint = () => {
+    setIsAutoSolving(false)
+    const hint = getHint(state)
+    if (!hint) {
+      setNotice({ text: state.winner ? '이미 완성했습니다.' : '다음 이동을 찾지 못했습니다.', error: false })
+      return
+    }
+    setNotice({
+      text: `힌트: ${TOWER_NAMES[hint.from]} 기둥에서 ${TOWER_NAMES[hint.to]} 기둥으로 옮기세요.`,
+      error: false,
+    })
+  }
+
+  useEffect(() => {
+    if (!isAutoSolving || state.winner) return undefined
+    const timeout = window.setTimeout(() => {
+      const hint = getHint(state)
+      if (!hint) {
+        setIsAutoSolving(false)
+        return
+      }
+      const nextState = applyMove(state, hint)
+      setHistory((current) => [...current, { state: nextState, move: hint }])
+      setSelectedTower(null)
+      if (nextState.winner) {
+        setIsAutoSolving(false)
+        setNotice({
+          text: `완성했습니다! ${nextState.moveCount}번 이동했습니다.`,
+          error: false,
+        })
+      }
+    }, 450)
+    return () => window.clearTimeout(timeout)
+  }, [isAutoSolving, state])
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -112,6 +152,20 @@ function HanoiTowerGame() {
           </label>
           <button type="button" onClick={undo} disabled={!canUndo} title="Ctrl+Z">
             무르기
+          </button>
+          <button type="button" onClick={showHint} disabled={state.winner}>
+            힌트
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedTower(null)
+              setNotice(null)
+              setIsAutoSolving((solving) => !solving)
+            }}
+            disabled={state.winner}
+          >
+            {isAutoSolving ? '자동 해결 중지' : '자동 해결'}
           </button>
           <button type="button" onClick={() => newGame()}>
             새 게임
