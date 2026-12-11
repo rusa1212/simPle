@@ -233,12 +233,21 @@ function HanoiTowerGame() {
             >
               <span className="tower-name">{TOWER_NAMES[towerIndex]}</span>
               <span className="tower-rod" aria-hidden="true" />
-              <span className="tower-disks" aria-hidden="true">
+              <span className="tower-disks">
                 {tower.map((disk) => (
                   <span
                     key={disk}
-                    className={`hanoi-disk disk-${disk} ${disk === topDisk ? 'top-disk' : ''}`}
+                    className={`hanoi-disk disk-${disk} ${disk === topDisk ? 'top-disk' : ''} ${disk === topDisk && selectedTower === towerIndex ? 'selected-disk' : ''}`}
                     style={{ '--disk-size': disk }}
+                    title={disk === topDisk ? '이 원반 선택' : '가장 위 원반만 옮길 수 있습니다'}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      if (disk !== topDisk) {
+                        setNotice({ text: '가장 위의 원반만 먼저 옮길 수 있습니다.', error: true })
+                        return
+                      }
+                      selectTower(towerIndex)
+                    }}
                   />
                 ))}
               </span>
@@ -260,7 +269,7 @@ function HanoiTowerGame() {
         </section>
       ) : (
         <p className="hanoi-help">
-          원반을 선택한 뒤 목적지 기둥을 누르세요. 큰 원반은 작은 원반 위에 올릴 수 없습니다.
+          원반이나 기둥을 클릭해 원반을 선택한 뒤 목적지 기둥을 누르세요. 큰 원반은 작은 원반 위에 올릴 수 없습니다.
         </p>
       )}
     </main>
