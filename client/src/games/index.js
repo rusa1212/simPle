@@ -12,6 +12,13 @@ export const GAMES = [
     tags: ['2·4인', 'AI 대전', '보드게임'],
     Component: lazy(() => import('./pathblock/PathBlockGame.jsx')),
   },
+  {
+    id: 'hanoi',
+    title: '하노이 타워',
+    summary: '원반을 규칙에 맞게 옮겨 세 개의 기둥을 이용해 퍼즐을 완성합니다.',
+    tags: ['싱글 플레이', '퍼즐'],
+    Component: lazy(() => import('./hanoi/HanoiTowerGame.jsx')),
+  },
 ]
 
 export function findGame(id) {
