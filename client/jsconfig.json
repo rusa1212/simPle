@@ -2,7 +2,8 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@pathblock": ["../shared/pathblock/index.ts"]
+      "@pathblock": ["../shared/pathblock/index.ts"],
+      "@hanoi": ["../shared/hanoi/index.ts"]
     }
   },
   "include": ["src"]

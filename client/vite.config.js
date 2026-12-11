@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@pathblock': `${sharedDir}/pathblock/index.ts`,
+      '@hanoi': `${sharedDir}/hanoi/index.ts`,
     },
   },
   server: {
