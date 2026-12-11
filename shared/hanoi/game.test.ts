@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyMove, createGame, minimumMoves, undoMove, validateMove } from './game.ts'
-import { solveMoves } from './solver.ts'
+import { getHint, solveMoves } from './solver.ts'
 
 test('시작 상태는 원반이 출발 기둥에 큰 원반부터 쌓여 있다', () => {
   const state = createGame(5)
@@ -73,4 +73,28 @@ test('해답 수열은 규칙을 만족하며 최단 횟수와 같다', () => {
     }
     assert.equal(state.winner, true)
   }
+})
+
+test('힌트는 임의의 상태에서 목표까지의 다음 최단 이동을 알려준다', () => {
+  const initial = createGame(3)
+  const hint = getHint(initial)
+  assert.deepEqual(hint, { from: 0, to: 2 })
+
+  let state = initial
+  for (let count = 0; count < minimumMoves(3) && !state.winner; count++) {
+    const move = getHint(state)
+    assert.notEqual(move, null)
+    state = applyMove(state, move!)
+  }
+  assert.equal(state.winner, true)
+  assert.equal(state.moveCount, 7)
+})
+
+test('진행 중인 상태에서도 힌트가 규칙에 맞는 이동을 반환한다', () => {
+  let state = createGame(4)
+  state = applyMove(state, { from: 0, to: 1 })
+  state = applyMove(state, { from: 0, to: 2 })
+  const hint = getHint(state)
+  assert.notEqual(hint, null)
+  assert.equal(validateMove(state, hint!), null)
 })
