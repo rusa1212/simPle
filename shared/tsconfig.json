@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["pathblock/**/*.ts"]
+  "include": ["pathblock/**/*.ts", "hanoi/**/*.ts"]
 }
