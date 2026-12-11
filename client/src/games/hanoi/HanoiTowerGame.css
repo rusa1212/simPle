@@ -170,6 +170,17 @@
 
 .hanoi-disk.top-disk {
   box-shadow: 0 0 0 2px var(--cell);
+  cursor: pointer;
+}
+
+.hanoi-disk:not(.top-disk) {
+  cursor: not-allowed;
+}
+
+.hanoi-disk.selected-disk {
+  box-shadow:
+    0 0 0 3px var(--cell),
+    0 0 0 5px var(--p0);
 }
 
 .disk-1 { background: #69b7c6; }
