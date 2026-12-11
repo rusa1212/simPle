@@ -111,6 +111,17 @@
   background: var(--p0);
 }
 
+.hanoi-tower.drag-target {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p0) 10%, transparent);
+  outline: 2px dashed var(--p0);
+  outline-offset: -4px;
+}
+
+.hanoi-tower.drag-source {
+  opacity: 0.72;
+}
+
 .tower-name {
   position: absolute;
   top: -22px;
@@ -155,7 +166,6 @@
   flex-direction: column-reverse;
   align-items: center;
   transform: translateX(-50%);
-  pointer-events: none;
 }
 
 .hanoi-disk {
@@ -171,6 +181,10 @@
 .hanoi-disk.top-disk {
   box-shadow: 0 0 0 2px var(--cell);
   cursor: pointer;
+}
+
+.hanoi-disk.top-disk:active {
+  cursor: grabbing;
 }
 
 .hanoi-disk:not(.top-disk) {
