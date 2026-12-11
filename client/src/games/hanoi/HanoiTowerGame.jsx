@@ -1,0 +1,179 @@
+import { useEffect, useState } from 'react'
+import { applyMove, createGame, minimumMoves, validateMove } from '@hanoi'
+import './HanoiTowerGame.css'
+
+const TOWER_NAMES = ['출발', '보조', '목표']
+
+function HanoiTowerGame() {
+  const [diskCount, setDiskCount] = useState(5)
+  const [history, setHistory] = useState(() => [{ state: createGame(5), move: null }])
+  const [selectedTower, setSelectedTower] = useState(null)
+  const [notice, setNotice] = useState(null)
+
+  const state = history.at(-1).state
+  const minimum = minimumMoves(diskCount)
+  const canUndo = history.length > 1
+
+  const newGame = (count = diskCount) => {
+    setHistory([{ state: createGame(count), move: null }])
+    setSelectedTower(null)
+    setNotice(null)
+  }
+
+  const changeDiskCount = (count) => {
+    setDiskCount(count)
+    newGame(count)
+  }
+
+  const undo = () => {
+    if (!canUndo) return
+    setHistory((current) => current.slice(0, -1))
+    setSelectedTower(null)
+    setNotice(null)
+  }
+
+  const moveToTower = (to) => {
+    if (state.winner || selectedTower === null) return
+    if (selectedTower === to) {
+      setSelectedTower(null)
+      setNotice(null)
+      return
+    }
+
+    const move = { from: selectedTower, to }
+    const reason = validateMove(state, move)
+    if (reason) {
+      setNotice({ text: reason, error: true })
+      setSelectedTower(null)
+      return
+    }
+
+    const nextState = applyMove(state, move)
+    setHistory((current) => [...current, { state: nextState, move }])
+    setSelectedTower(null)
+    setNotice(
+      nextState.winner
+        ? { text: `완성했습니다! ${nextState.moveCount}번 이동했습니다.`, error: false }
+        : null,
+    )
+  }
+
+  const selectTower = (towerIndex) => {
+    if (state.winner) return
+    if (selectedTower === null) {
+      if (state.towers[towerIndex].length === 0) {
+        setNotice({ text: '원반이 없는 기둥입니다.', error: true })
+        return
+      }
+      setSelectedTower(towerIndex)
+      setNotice(null)
+      return
+    }
+    moveToTower(towerIndex)
+  }
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.target instanceof HTMLElement && event.target.closest('input, select, textarea')) return
+      if ((event.ctrlKey || event.metaKey) && (event.key === 'z' || event.key === 'Z')) {
+        event.preventDefault()
+        undo()
+      } else if (event.key === 'r' || event.key === 'R') {
+        newGame()
+      } else if (event.key === '1' || event.key === '2' || event.key === '3') {
+        selectTower(Number(event.key) - 1)
+      } else if (event.key === 'Escape') {
+        setSelectedTower(null)
+        setNotice(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  return (
+    <main className="hanoi-app">
+      <header className="hanoi-header">
+        <div className="hanoi-title">
+          <a className="back-link" href="#/">← 게임 목록</a>
+          <h1>하노이 타워</h1>
+        </div>
+        <div className="hanoi-actions">
+          <label>
+            원반
+            <select
+              value={diskCount}
+              onChange={(event) => changeDiskCount(Number(event.target.value))}
+            >
+              {Array.from({ length: 6 }, (_, index) => index + 3).map((count) => (
+                <option key={count} value={count}>{count}개</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={undo} disabled={!canUndo} title="Ctrl+Z">
+            무르기
+          </button>
+          <button type="button" onClick={() => newGame()}>
+            새 게임
+          </button>
+        </div>
+      </header>
+
+      <section className="hanoi-status" aria-live="polite">
+        <span>이동 <strong>{state.moveCount}</strong></span>
+        <span>최단 <strong>{minimum}</strong></span>
+        {notice && (
+          <span className={notice.error ? 'hanoi-notice error' : 'hanoi-notice'}>
+            {notice.text}
+          </span>
+        )}
+      </section>
+
+      <section className="hanoi-board" aria-label="하노이 타워 보드">
+        {state.towers.map((tower, towerIndex) => {
+          const topDisk = tower.at(-1)
+          return (
+            <button
+              type="button"
+              className={`hanoi-tower ${selectedTower === towerIndex ? 'selected' : ''}`}
+              key={towerIndex}
+              onClick={() => selectTower(towerIndex)}
+              aria-label={`${TOWER_NAMES[towerIndex]} 기둥`}
+            >
+              <span className="tower-name">{TOWER_NAMES[towerIndex]}</span>
+              <span className="tower-rod" aria-hidden="true" />
+              <span className="tower-disks" aria-hidden="true">
+                {tower.map((disk) => (
+                  <span
+                    key={disk}
+                    className={`hanoi-disk disk-${disk} ${disk === topDisk ? 'top-disk' : ''}`}
+                    style={{ '--disk-size': disk }}
+                  />
+                ))}
+              </span>
+              <span className="tower-base" aria-hidden="true" />
+            </button>
+          )
+        })}
+      </section>
+
+      {state.winner ? (
+        <section className="hanoi-win">
+          <h2>완성!</h2>
+          <p>
+            최단 기록 달성: <strong>{state.moveCount === minimum ? '예' : '아니오'}</strong>
+          </p>
+          <button type="button" onClick={() => newGame()}>
+            다시 하기
+          </button>
+        </section>
+      ) : (
+        <p className="hanoi-help">
+          원반을 선택한 뒤 목적지 기둥을 누르세요. 큰 원반은 작은 원반 위에 올릴 수 없습니다.
+        </p>
+      )}
+    </main>
+  )
+}
+
+export default HanoiTowerGame
